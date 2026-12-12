@@ -1,0 +1,15 @@
+function doGet(e) {
+  try {
+    return HtmlService
+      .createHtmlOutputFromFile('Index')
+      .setTitle('PC Visual Board Monitoring System (SCM)')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1.0')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
+  } catch (error) {
+    return HtmlService.createHtmlOutput(
+      '<h2>PC Visual Board Monitoring System (SCM)</h2>' +
+      '<p>Unable to load Index.html.</p>' +
+      '<pre>' + String(error && error.message ? error.message : error) + '</pre>'
+    );
+  }
+}
