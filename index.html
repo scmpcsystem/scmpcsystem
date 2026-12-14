@@ -786,6 +786,7 @@
     </div>
     <!-- JAVASCRIPT ENGINE -->
     <script>
+        const SCM_API_URL = 'https://script.google.com/macros/s/AKfycbzo0YLfk23JLBo8YjKf6ljQb7BPuDkuuCSjpx96CfIH-LW_1i_lz8X4uhckYyLWv_L7DQ/exec';
         // MASTER SUPERVISOR DATABASE (39 RECORDS)
         const MASTER_SUPERVISOR_DATABASE = [
             { no: 1, staffNo: "19802", name: "Ramdza Azahari Bin Madzalan", group: "PC BA1 - Receiving & Supply (VX11)", position: "Supervisor I", shift: "NORMAL", mappedGroup: "BA1", mappedItem: "PC RECEIVING & SUPPLY VX11" },
@@ -1142,29 +1143,53 @@
             if (prof.designation) document.getElementById('svDesignationInput').value = prof.designation;
             if (prof.shift) document.getElementById('svShiftSelect').value = prof.shift;
         }
-        function saveSvProfile() {
-            const auditDate = document.getElementById('inputAuditDate').value || new Date().toISOString().split('T')[0];
-            document.getElementById('header-audit-date').innerText = auditDate;
-            const key = getActiveSupervisorKey();
-            window.supervisorProfiles[key] = {
-                name: document.getElementById('svNameInput').value,
-                staffNo: document.getElementById('svStaffNoInput').value,
-                email: document.getElementById('svEmailInput').value,
-                designation: document.getElementById('svDesignationInput').value,
-                shift: document.getElementById('svShiftSelect').value
-            };
-            const payload = {
-                supervisorProfiles: window.supervisorProfiles,
-                auditor: document.getElementById('inputAuditorName').value,
-                date: auditDate,
-                data: window.currentData,
-                records: window.auditRecords,
-                emailLogs: window.emailLogs
-            };
-            localStorage.setItem('proton_scm_audit_data', JSON.stringify(payload));
-            updateNotificationsBadgeAndList();
-            renderAuditSummaryView();
-        }
+ 
+function saveSvProfile() {
+    const auditDate =
+        document.getElementById('inputAuditDate').value ||
+        new Date().toISOString().split('T')[0];
+
+    document.getElementById('header-audit-date').innerText = auditDate;
+
+    const key = getActiveSupervisorKey();
+
+    window.supervisorProfiles[key] = {
+        name: document.getElementById('svNameInput').value,
+        staffNo: document.getElementById('svStaffNoInput').value,
+        email: document.getElementById('svEmailInput').value,
+        designation: document.getElementById('svDesignationInput').value,
+        shift: document.getElementById('svShiftSelect').value
+    };
+
+    const payload = {
+        supervisorProfiles: window.supervisorProfiles,
+        auditor: document.getElementById('inputAuditorName').value,
+        date: auditDate,
+        data: window.currentData,
+        records: window.auditRecords,
+        emailLogs: window.emailLogs
+    };
+
+    localStorage.setItem(
+        'proton_scm_audit_data',
+        JSON.stringify(payload)
+    );
+
+    fetch(SCM_API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: JSON.stringify(payload)
+    }).catch(error => {
+        console.error('SCM Sync Error:', error);
+    });
+
+    updateNotificationsBadgeAndList();
+    renderAuditSummaryView();
+}
+
         function handleGenbaPhotographicEvidenceUpload(realIndex, boardIdx, event) {
             const file = event.target.files[0];
             if (!file) return;
