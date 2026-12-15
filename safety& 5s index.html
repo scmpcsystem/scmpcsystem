@@ -1,0 +1,453 @@
+
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SCM PC Safety & 5S Control Tower</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f6;color:#17283f;font-family:Arial,sans-serif}
+header{background:#10243d;color:white;padding:20px 25px;display:flex;justify-content:space-between;align-items:center}
+header h2{margin:0;font-size:18px}
+header small{color:#d8b45c}
+main{max-width:1250px;margin:auto;padding:24px}
+.card{background:white;border:1px solid #dce4ec;border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 3px 12px #10243d0b}
+.login{max-width:420px;margin:70px auto}
+h2,h3{color:#173653}
+input,select,textarea{width:100%;padding:11px;border:1px solid #ccd6e0;border-radius:7px;margin:6px 0 14px}
+label{font-size:12px;font-weight:bold;color:#52657b}
+button{background:#173653;color:white;border:0;padding:11px 17px;border-radius:7px;cursor:pointer;font-weight:bold}
+button:disabled{opacity:.5}
+.secondary{background:#dce5ee;color:#173653}
+.gold{background:#d8ad4c;color:#17283f}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+nav button{background:#173653}
+nav button.active{background:#d8ad4c;color:#17283f}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat strong{display:block;font-size:28px;margin-top:10px;color:#173653}
+.stat small{color:#718096}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{text-align:left;padding:11px;border-bottom:1px solid #e5eaf0;font-size:12px}
+th{background:#f2f5f8;color:#53677c}
+.tablewrap{overflow:auto}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.full{grid-column:1/-1}
+.hidden{display:none!important}
+#message{padding:10px;margin-top:12px;border-radius:7px;font-size:13px}
+.err{background:#ffe8e8;color:#a22}
+.ok{background:#e4f5e9;color:#176b42}
+.tag{padding:4px 8px;background:#fff0d4;border-radius:15px}
+@media(max-width:750px){.grid{grid-template-columns:1fr 1fr}.formgrid{grid-template-columns:1fr}.full{grid-column:auto}main{padding:12px}header{padding:15px}}
+</style>
+</head>
+<body>
+
+<header>
+ <div>
+  <h2>SCM PC SAFETY & 5S CONTROL TOWER</h2>
+  <small>SAFETY • QUALITY • WORKPLACE EXCELLENCE</small>
+ </div>
+ <div id="userInfo">NOT LOGGED IN</div>
+</header>
+
+<main>
+<section id="loginPage" class="login card">
+ <h2>System Login</h2>
+ <p>SCM Safety & 5S Monitoring System</p>
+ <label>USERNAME</label>
+ <input id="username" placeholder="Username">
+ <label>PASSWORD</label>
+ <input id="password" type="password" placeholder="Password">
+ <button id="loginBtn" disabled onclick="login()">LOGIN</button>
+ <div id="message"></div>
+</section>
+
+<section id="dashboard" class="hidden">
+ <nav>
+  <button class="active" onclick="page('home',this)">Dashboard</button>
+  <button onclick="page('audits',this)">Audit Records</button>
+  <button onclick="page('findings',this)">Findings</button>
+  <button onclick="page('auditForm',this)">New Audit</button>
+  <button onclick="page('findingForm',this)">New Finding</button>
+  <button class="secondary" onclick="logout()">Logout</button>
+ </nav>
+
+ <div id="home" class="screen">
+  <h2>Dashboard Overview</h2>
+  <div class="grid">
+   <div class="card stat"><small>TOTAL AUDITS</small><strong id="totalAudits">0</strong></div>
+   <div class="card stat"><small>TOTAL FINDINGS</small><strong id="totalFindings">0</strong></div>
+   <div class="card stat"><small>OPEN ACTIONS</small><strong id="openFindings">0</strong></div>
+   <div class="card stat"><small>CLOSED ACTIONS</small><strong id="closedFindings">0</strong></div>
+  </div>
+  <div class="card">
+   <h3>Recent Audit Records</h3>
+   <div id="recentAudits" class="tablewrap"></div>
+  </div>
+  <div class="card">
+   <h3>Recent Findings</h3>
+   <div id="recentFindings" class="tablewrap"></div>
+  </div>
+  <button onclick="refreshData()">Refresh Data</button>
+ </div>
+
+ <div id="audits" class="screen hidden">
+  <h2>Audit Records</h2>
+  <div class="card tablewrap" id="auditTable"></div>
+ </div>
+
+ <div id="findings" class="screen hidden">
+  <h2>Findings & Corrective Actions</h2>
+  <div class="card tablewrap" id="findingTable"></div>
+ </div>
+
+ <div id="auditForm" class="screen hidden">
+  <h2>New Audit Record</h2>
+  <div class="card">
+   <form id="auditFormData">
+    <div class="formgrid">
+     <div><label>Audit Date</label><input type="date" id="auditDate" required></div>
+     <div><label>Audit Type</label>
+      <select id="auditType"><option>Safety</option><option>5S</option><option>Safety & 5S</option><option>Gemba</option></select>
+     </div>
+     <div><label>Area</label><input id="auditArea" required></div>
+     <div><label>Group</label><input id="auditGroup" required></div>
+     <div><label>Supervisor</label><input id="supervisor"></div>
+     <div><label>Auditor</label><input id="auditor"></div>
+     <div><label>Score (%)</label><input type="number" id="auditScore" min="0" max="100" value="0"></div>
+     <div><label>Audit Category</label><input id="auditKind"></div>
+     <div class="full"><label>Audit Details</label><textarea id="auditDetail"></textarea></div>
+     <div class="full"><label>Findings Summary</label><textarea id="auditFindings"></textarea></div>
+    </div>
+    <button type="submit" id="saveAuditBtn">SAVE AUDIT</button>
+   </form>
+  </div>
+ </div>
+
+ <div id="findingForm" class="screen hidden">
+  <h2>New Finding</h2>
+  <div class="card">
+   <form id="findingFormData">
+    <div class="formgrid">
+     <div><label>Date</label><input type="date" id="findingDate" required></div>
+     <div><label>Audit ID</label><input id="findingAuditId"></div>
+     <div><label>Area</label><input id="findingArea" required></div>
+     <div><label>Group</label><input id="findingGroup" required></div>
+     <div><label>Source</label><select id="findingSource"><option>Safety</option><option>5S</option><option>Gemba</option><option>Audit</option></select></div>
+     <div><label>Category</label><input id="findingCategory"></div>
+     <div class="full"><label>Audit Item</label><input id="findingItem"></div>
+     <div class="full"><label>Description</label><textarea id="findingDescription" required></textarea></div>
+     <div><label>Risk</label><select id="findingRisk"><option>LOW</option><option>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select></div>
+     <div><label>PIC</label><input id="findingPic"></div>
+     <div class="full"><label>Immediate Action</label><textarea id="immediateAction"></textarea></div>
+     <div class="full"><label>Corrective Action</label><textarea id="correctiveAction"></textarea></div>
+     <div><label>Due Date</label><input type="date" id="dueDate"></div>
+     <div><label>Status</label><select id="findingStatus"><option>OPEN</option><option>IN PROGRESS</option><option>CLOSED</option></select></div>
+     <div><label>Before Photo</label><input type="file" id="beforePhoto" accept="image/jpeg,image/png,image/webp"></div>
+     <div><label>After Photo</label><input type="file" id="afterPhoto" accept="image/jpeg,image/png,image/webp"></div>
+    </div>
+    <button type="submit" id="saveFindingBtn">SAVE FINDING</button>
+   </form>
+  </div>
+ </div>
+</section>
+</main>
+
+<iframe id="bridgeFrame" style="display:none"></iframe>
+
+<script>
+const CHANNEL='SCMPC_SAFETY5S';
+const BRIDGE_URL='https://script.google.com/macros/s/AKfycbyVgVEoHzp462j776Nbw0Fakm8vwXgvjrPJuZoJfm01uwKkVhAx00EPy-5XrBOVW4g4/exec?bridge=1';
+
+let ready=false,token=null,user=null,audits=[],findings=[];
+let pending={},sequence=0;
+
+const $=id=>document.getElementById(id);
+
+function message(text,error=false){
+ $('message').textContent=text;
+ $('message').className=error?'err':'ok';
+}
+
+function originAllowed(origin){
+ try{
+  const u=new URL(origin);
+  return u.protocol==='https:' &&
+   (u.hostname==='script.google.com' ||
+    u.hostname==='googleusercontent.com' ||
+    u.hostname.endsWith('.googleusercontent.com'));
+ }catch(e){return false}
+}
+
+function hello(){
+ $('bridgeFrame').contentWindow.postMessage(
+  {channel:CHANNEL,hello:true},'*'
+ );
+}
+
+function api(action,payload={}){
+ return new Promise((resolve,reject)=>{
+  const id='SCM-'+(++sequence)+'-'+Date.now();
+  const timer=setTimeout(()=>{
+   delete pending[id];
+   reject(new Error('Apps Script tidak memberi respons. Semak deployment.'));
+  },30000);
+
+  pending[id]={resolve,reject,timer};
+
+  $('bridgeFrame').contentWindow.postMessage({
+   channel:CHANNEL,requestId:id,action,payload
+  },'*');
+ });
+}
+
+window.addEventListener('message',e=>{
+ if(!originAllowed(e.origin))return;
+ const m=e.data||{};
+ if(m.channel!==CHANNEL)return;
+
+ if(m.ready===true){
+  ready=true;
+  $('loginBtn').disabled=false;
+  return;
+ }
+
+ if(m.requestId && pending[m.requestId]){
+  const p=pending[m.requestId];
+  clearTimeout(p.timer);
+  delete pending[m.requestId];
+  p.resolve(m.result);
+ }
+});
+
+$('bridgeFrame').src=BRIDGE_URL;
+$('bridgeFrame').addEventListener('load',()=>setTimeout(hello,300));
+setInterval(()=>{if(!ready)hello()},2500);
+
+async function login(){
+ try{
+  if(!ready)throw new Error('Bridge belum bersedia.');
+  const username=$('username').value.trim();
+  const password=$('password').value;
+  if(!username||!password)throw new Error('Isi username dan password.');
+
+  $('loginBtn').disabled=true;
+  const r=await api('login',{username,password});
+  if(!r||!r.ok)throw new Error(r.error||'Login gagal.');
+
+  token=r.data.token;
+  user=r.data.user;
+
+  $('loginPage').classList.add('hidden');
+  $('dashboard').classList.remove('hidden');
+  $('userInfo').textContent=user.username+' | '+user.role;
+
+  if(user.role!=='ADMIN'){
+   $('auditGroup').value=user.assignedGroup;
+   $('findingGroup').value=user.assignedGroup;
+   $('auditGroup').readOnly=true;
+   $('findingGroup').readOnly=true;
+  }
+
+  $('auditDate').value=new Date().toISOString().slice(0,10);
+  $('findingDate').value=new Date().toISOString().slice(0,10);
+
+  await refreshData();
+  message('Login berjaya.');
+ }catch(e){
+  message(e.message,true);
+ }finally{
+  $('loginBtn').disabled=!ready;
+ }
+}
+
+async function refreshData(){
+ const r=await api('getData',{token});
+ if(!r||!r.ok)throw new Error(r.error||'Gagal mengambil data.');
+ audits=r.data.audits||[];
+ findings=r.data.findings||[];
+ render();
+}
+
+function esc(v){
+ return String(v??'').replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+
+function makeTable(headers,rows){
+ if(!rows.length)return '<p>Tiada rekod.</p>';
+ return '<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+
+ '</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+}
+
+function render(){
+ $('totalAudits').textContent=audits.length;
+ $('totalFindings').textContent=findings.length;
+ $('openFindings').textContent=findings.filter(x=>String(x.status).toUpperCase()!=='CLOSED').length;
+ $('closedFindings').textContent=findings.filter(x=>String(x.status).toUpperCase()==='CLOSED').length;
+
+ const ar=a=>'<tr><td>'+esc(a.record_id)+'</td><td>'+esc(a.audit_date)+'</td><td>'+esc(a.area)+'</td><td>'+esc(a.group_name)+'</td><td>'+esc(a.audit_type||a.kind)+'</td><td>'+esc(a.score)+'</td></tr>';
+ const fr=f=>'<tr><td>'+esc(f.finding_id)+'</td><td>'+esc(f.record_date)+'</td><td>'+esc(f.description)+'</td><td>'+esc(f.area)+'</td><td>'+esc(f.pic)+'</td><td>'+esc(f.status)+'</td></tr>';
+
+ const ah=['ID','Date','Area','Group','Type','Score'];
+ const fh=['ID','Date','Finding','Area','PIC','Status'];
+
+ $('recentAudits').innerHTML=makeTable(ah,audits.slice(-5).reverse().map(ar));
+ $('auditTable').innerHTML=makeTable(ah,audits.slice().reverse().map(ar));
+ $('recentFindings').innerHTML=makeTable(fh,findings.slice(-5).reverse().map(fr));
+ $('findingTable').innerHTML=makeTable(fh,findings.slice().reverse().map(fr));
+}
+
+function page(id,btn){
+ document.querySelectorAll('.screen').forEach(x=>x.classList.add('hidden'));
+ $(id).classList.remove('hidden');
+ document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+ if(btn)btn.classList.add('active');
+}
+
+async function logout(){
+ try{await api('logout',{token})}catch(e){}
+ token=null;user=null;
+ $('dashboard').classList.add('hidden');
+ $('loginPage').classList.remove('hidden');
+ $('userInfo').textContent='NOT LOGGED IN';
+ $('password').value='';
+}
+
+$('auditFormData').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const btn=$('saveAuditBtn');
+ btn.disabled=true;
+
+ try{
+  const id='AUD-'+Date.now();
+  const record={
+   id,
+   kind:$('auditKind').value||$('auditType').value,
+   info:{
+    date:$('auditDate').value,
+    area:$('auditArea').value,
+    group:$('auditGroup').value,
+    supervisor:$('supervisor').value,
+    auditor:$('auditor').value,
+    type:$('auditType').value
+   },
+   score:Number($('auditScore').value||0),
+   detail:{notes:$('auditDetail').value},
+   findings:$('auditFindings').value.split('\n').filter(Boolean),
+   timestamp:new Date().toISOString()
+  };
+
+  const r=await api('saveAudit',{token,record});
+  if(!r||!r.ok)throw new Error(r.error||'Gagal menyimpan audit.');
+
+  await refreshData();
+  $('auditFormData').reset();
+  $('auditDate').value=new Date().toISOString().slice(0,10);
+  if(user.role!=='ADMIN')$('auditGroup').value=user.assignedGroup;
+  page('audits');
+  alert('Audit berjaya disimpan ke Google Sheets. ID: '+id);
+ }catch(e){alert(e.message)}
+ finally{btn.disabled=false}
+});
+
+function readPhoto(file){
+ return new Promise((resolve,reject)=>{
+  if(!file)return resolve(null);
+  if(file.size>5*1024*1024)return reject(new Error('Gambar melebihi 5 MB.'));
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type))
+   return reject(new Error('Format gambar tidak dibenarkan.'));
+  const reader=new FileReader();
+  reader.onload=()=>resolve({
+   fileName:file.name,mimeType:file.type,base64:reader.result
+  });
+  reader.onerror=()=>reject(new Error('Gagal membaca gambar.'));
+  reader.readAsDataURL(file);
+ });
+}
+
+async function uploadPhoto(file,id,group,stage){
+ if(!file)return null;
+ const p=await readPhoto(file);
+ const r=await api('uploadPhoto',{
+  token,
+  photo:{
+   recordType:'FINDING',
+   recordId:id,
+   group,
+   stage,
+   fileName:p.fileName,
+   mimeType:p.mimeType,
+   base64:p.base64
+  }
+ });
+ if(!r||!r.ok)throw new Error(r.error||'Upload gambar gagal.');
+ return r.data.photoId;
+}
+
+$('findingFormData').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const btn=$('saveFindingBtn');
+ btn.disabled=true;
+
+ const id='FND-'+Date.now();
+ const group=$('findingGroup').value;
+
+ try{
+  const record={
+   id,
+   auditId:$('findingAuditId').value,
+   source:$('findingSource').value,
+   category:$('findingCategory').value,
+   auditItem:$('findingItem').value,
+   description:$('findingDescription').value,
+   risk:$('findingRisk').value,
+   immediate:$('immediateAction').value,
+   corrective:$('correctiveAction').value,
+   pic:$('findingPic').value,
+   due:$('dueDate').value,
+   date:$('findingDate').value,
+   area:$('findingArea').value,
+   group,
+   status:$('findingStatus').value,
+   verification:{},
+   beforePhotoIds:[],
+   afterPhotoIds:[],
+   evidencePhotoIds:[],
+   createdAt:new Date().toISOString()
+  };
+
+  const saved=await api('saveFinding',{token,record});
+  if(!saved||!saved.ok)throw new Error(saved.error||'Gagal menyimpan finding.');
+
+  const before=await uploadPhoto($('beforePhoto').files[0],id,group,'BEFORE');
+  const after=await uploadPhoto($('afterPhoto').files[0],id,group,'AFTER');
+
+  record.beforePhotoIds=before?[before]:[];
+  record.afterPhotoIds=after?[after]:[];
+  record.evidencePhotoIds=[before,after].filter(Boolean);
+
+  if(before||after){
+   const updated=await api('saveFinding',{token,record});
+   if(!updated||!updated.ok)
+    throw new Error(updated.error||'Gagal mengemas kini pautan gambar.');
+  }
+
+  await refreshData();
+  $('findingFormData').reset();
+  $('findingDate').value=new Date().toISOString().slice(0,10);
+  if(user.role!=='ADMIN')$('findingGroup').value=user.assignedGroup;
+  page('findings');
+  alert('Finding berjaya disimpan. ID: '+id);
+ }catch(e){
+  alert(e.message+' Jika finding telah disimpan, semak rekod sebelum cuba simpan semula.');
+ }finally{
+  btn.disabled=false;
+ }
+});
+
+</script>
+</body>
+</html>
